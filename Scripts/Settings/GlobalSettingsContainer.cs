@@ -83,23 +83,28 @@ public class GlobalSettingsContainer
         };
 
     public string GetStoragePath(bool isExported)
+        => BuildPath(isExported, "LocalFiles", GameLocaleAsString);
+
+    public string GetLogsPath(bool isExported)
+        => BuildPath(isExported, "Logs", GameLocaleAsString);
+
+    private static string BuildPath(bool isExported, string folder, string locale)
     {
         // If it's run as an executable, have the folders be next to the executable for users to see
         // When run from the editor, store them locally inside the application, excluding them from git
-        var localPath = "";
-        var locale = GameLocaleAsString;
+        string localPath;
         if (isExported)
         {
-            var basePath = System.IO.Directory.GetParent(OS.GetExecutablePath());
-            DirAccess.MakeDirAbsolute($"{basePath}/LocalFiles");
-            DirAccess.MakeDirAbsolute($"{basePath}/LocalFiles/{locale}");
-            localPath = $"{basePath}/LocalFiles/{locale}";
+            var basePath = Directory.GetParent(OS.GetExecutablePath());
+            DirAccess.MakeDirAbsolute($"{basePath}/{folder}");
+            DirAccess.MakeDirAbsolute($"{basePath}/{folder}/{locale}");
+            localPath = $"{basePath}/{folder}/{locale}";
         }
         else
         {
-            DirAccess.MakeDirAbsolute($"res://Assets/LocalFiles");
-            DirAccess.MakeDirAbsolute($"res://Assets/LocalFiles/{locale}");
-            localPath = ProjectSettings.GlobalizePath($"res://Assets/LocalFiles/{locale}");
+            DirAccess.MakeDirAbsolute($"res://Assets/{folder}");
+            DirAccess.MakeDirAbsolute($"res://Assets/{folder}/{locale}");
+            localPath = ProjectSettings.GlobalizePath($"res://Assets/{folder}/{locale}");
         }
 
         return localPath;

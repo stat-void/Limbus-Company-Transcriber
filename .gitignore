@@ -1,6 +1,7 @@
 # Special ignore for local files, so I don't accidentally commit my settings when other people try using this
 Assets/Settings/settings.json
 Assets/LocalFiles
+Assets/Logs
 
 
 # Godot .gitignore config

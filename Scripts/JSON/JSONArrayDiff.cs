@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
-using Godot;
 
 namespace Void.LC.Tools.Transcriber.Scripts.JSON;
 

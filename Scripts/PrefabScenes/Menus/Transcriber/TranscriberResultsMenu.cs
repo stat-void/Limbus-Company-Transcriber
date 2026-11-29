@@ -92,7 +92,7 @@ public partial class TranscriberResultsMenu : Control
 
         //TODO: In the future, consider a recycler view for better performance. I need to search up how to make it
         // It's not because of performance issues when scrolling, but rather spending less time making new labels
-
+        // Alternatively, a single label and keep pointers on which row region represents which file
         for (int i = AddedFileContainer.GetChildCount()-1; i >= 0; i--)
             AddedFileContainer.GetChild(i).Free();
         for (int i = RemovedFileContainer.GetChildCount()-1; i >= 0; i--)
@@ -116,15 +116,7 @@ public partial class TranscriberResultsMenu : Control
         {
             var sb = new StringBuilder();
             sb.Append($"{fArrayChange.File}:\n");
-            foreach (var change in fArrayChange.Changes)
-            {
-                sb.Append($"ID: [{change.Id}]\n");
-                for (int i = 0; i < change.Details.Count; i++)
-                {
-                    GD.Print(change.Details[i]);
-                    sb.Append($"* {change.Details[i]}");
-                }
-            }
+            sb.Append(string.Join("\n", fArrayChange.Changes));
             sb.Append("\n ");
             var text = sb.ToString();
             var label = MakeNewRichTextLabel(text);
@@ -218,9 +210,8 @@ public partial class TranscriberResultsMenu : Control
         }
 
         GD.Print("Custom language write should be done?");
+        //TODO: Update text somewhere
     }
-
-    
 
     private void UserClickedLMemButton()
     {
@@ -229,6 +220,13 @@ public partial class TranscriberResultsMenu : Control
         var locale = settings.GameLocaleAsString;
         var gamePath = $"{settings.GameLocation}/{settings.DEFAULT_LANGUAGES_SUFFIX}/{locale}";
         var targetStoragePath = settings.GetStoragePath(isExported);
+        var log = new StringBuilder();
+
+        var logRemovedExtraLineBreak = _addedFiles.Length > 0 ? "\n" : "";
+        var logModifiedExtraLineBreak = _addedFiles.Length > 0 || _removedFiles.Length > 0 ? "\n" : "";
+
+        if (_addedFiles.Length > 0)
+            log.AppendLine($"Added [{_addedFiles.Length}] files:");
 
         foreach (var file in _addedFiles)
         {
@@ -240,15 +238,21 @@ public partial class TranscriberResultsMenu : Control
 
             var fullLocalPath = GenerateFoldersForLocalFilePath(targetStoragePath, file);
             File.WriteAllText(fullLocalPath, sourceText);
-            GD.Print($"Target file [{file}] added");
+            log.AppendLine($"* {file}");
         }
+
+        if (_removedFiles.Length > 0)
+            log.AppendLine($"{logRemovedExtraLineBreak}Removed [{_removedFiles.Length}] files:");
 
         foreach (var file in _removedFiles)
         {
             var fullLocalPath = GenerateFoldersForLocalFilePath(targetStoragePath, file);
             File.Delete(fullLocalPath);
-            GD.Print($"Target file [{file}] deleted");
+            log.AppendLine($"* {file}");
         }
+
+        if (_modifiedFiles.Count > 0)
+            log.AppendLine($"{logModifiedExtraLineBreak}Modified [{_modifiedFiles.Count}] files:");
         
         for (int i = 0; i < _modifiedFiles.Count; i++)
         {
@@ -256,6 +260,7 @@ public partial class TranscriberResultsMenu : Control
             var fullLocalPath = GenerateFoldersForLocalFilePath(targetStoragePath, diff.File);
             
             // If file does not exist, write the entire file from source to this path
+            // This probably shouldn't ever happen
             if (!FileAccess.FileExists(fullLocalPath))
             {
                 var sourcePath = Path.Combine(gamePath, diff.File);
@@ -264,7 +269,6 @@ public partial class TranscriberResultsMenu : Control
                     sourceText = sourceText.Replace("\r\n", "\n").Replace("\r", "\n");
 
                 File.WriteAllText(fullLocalPath, sourceText);
-                GD.Print($"Target file [{diff.File}] added through modification");
             }
 
             // If it does exist, then parse it with the json read system and modify it based on the changes
@@ -274,11 +278,25 @@ public partial class TranscriberResultsMenu : Control
                 var tFileParsed = FileArray.Parse(tFileBytes);
                 var tModResult = JSONArrayDiff.Apply(tFileParsed, diff, "\n");
                 File.WriteAllBytes(fullLocalPath, tModResult);
-                GD.Print($"Target file [{diff.File}] modified");
             }
+
+            var sb = new StringBuilder();
+            sb.Append($"{diff.File}:\n");
+            sb.Append(string.Join("\n", diff.Changes));
+            sb.Append("\n ");
+            log.AppendLine(sb.ToString());
+        }
+
+        if (log.Length > 0)
+        {
+            GD.Print("Should attempt to save the log file");
+            var logFileName = $"LCT-{DateTime.UtcNow.ToString("yyyy-MM-dd-HH-mm-ss")}.txt";
+            var logPath = Path.Combine(settings.GetLogsPath(isExported), logFileName);
+            File.WriteAllText(logPath, log.ToString());
         }
 
         GD.Print("Local storage should have finished successfully?");
+        //TODO: You should probably clear the results and give a paste somewhere that it's ready
     }
 
     private void UserClickedPassive()
