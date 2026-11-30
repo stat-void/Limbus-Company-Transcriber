@@ -11,8 +11,9 @@ public static class JSONArrayDiff
     public static FileArrayChanges Compare(string file, FileArray source, FileArray target)
     {
         var changes = new List<JSONItemChanges>();
-        var targetById = target.Items.ToDictionary(t => t.Id); //TODO: I need to 
+        var targetById = target.Items.ToDictionary(t => t.Id);
         var sourceIds = source.Items.Select(i => i.Id).ToHashSet();
+        var sourceItems = AlignDuplicates(source.Items, target.Items);
 
         var ordered = StableIds(source.Items, target.Items);
 
@@ -24,7 +25,7 @@ public static class JSONArrayDiff
         }
 
         string prev = null;
-        foreach (var s in source.Items)
+        foreach (var s in sourceItems)
         {
             // Case 2 - A new ID was added that should get copied into the target
             if (!targetById.TryGetValue(s.Id, out var t))
@@ -183,7 +184,47 @@ public static class JSONArrayDiff
             res.Add(common[i]);
         
         return res;
-            
+    }
+
+    private static List<JSONItem> AlignDuplicates(List<JSONItem> source, List<JSONItem> target)
+    {
+        var targetByBase = target.GroupBy(i => i.BaseId).ToDictionary(j => j.Key, j => j.ToList());
+        var duplicates = source.GroupBy(i => i.BaseId)
+            .Where(j => j.Count() > 1)
+            .Select(j => j.Key)
+            .Concat(targetByBase.Where(j => j.Value.Count > 1).Select(j => j.Key))
+            .ToHashSet();
+        if (duplicates.Count == 0)
+            return source;
+        
+        var keys = new Dictionary<JSONItem, string>();
+        var sourceDupes = source.Where(i => duplicates.Contains(i.BaseId)).GroupBy(i => i.BaseId);
+        foreach (var group in sourceDupes)
+        {
+            var unmatched = targetByBase.GetValueOrDefault(group.Key, []).ToList();
+            var pending = new List<JSONItem>();
+
+            foreach (var grouping in group)
+            {
+                int i = unmatched.FindIndex(t => t.RawData.AsSpan().SequenceEqual(grouping.RawData));
+                if (i < 0)
+                {
+                    pending.Add(grouping);
+                    continue;
+                }
+                keys[grouping] = unmatched[i].Id;
+                unmatched.RemoveAt(i);
+            }
+
+            for (int i = 0; i < pending.Count; i++)
+                keys[pending[i]] = i < unmatched.Count
+                    ? unmatched[i].Id
+                    : $"{group.Key} (new #{i - unmatched.Count})";
+        }
+
+        return [.. source.Select(i => keys.TryGetValue(i, out var key)
+            ? new JSONItem { Id = key, BaseId = i.BaseId, Leading = i.Leading, RawData = i.RawData, Trailing = i.Trailing }
+            : i)];
     }
 
     private static List<string> DetailsFor(JSONItem oldItem, JSONItem newItem)

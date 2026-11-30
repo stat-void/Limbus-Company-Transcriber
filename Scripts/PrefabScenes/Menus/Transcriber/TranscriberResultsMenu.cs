@@ -289,7 +289,6 @@ public partial class TranscriberResultsMenu : Control
 
         if (log.Length > 0)
         {
-            GD.Print("Should attempt to save the log file");
             var logFileName = $"LCT-{DateTime.UtcNow.ToString("yyyy-MM-dd-HH-mm-ss")}.txt";
             var logPath = Path.Combine(settings.GetLogsPath(isExported), logFileName);
             File.WriteAllText(logPath, log.ToString());

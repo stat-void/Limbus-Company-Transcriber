@@ -19,7 +19,6 @@ public partial class Initializer : Control
 
     public override void _Ready()
     {
-        GD.Print("eh?");
         Visible = true;
         GameFolderPicker.Visible = false;
         BindEvents();
@@ -28,8 +27,6 @@ public partial class Initializer : Control
         // After the first successful setup, we might as well skip directly to the transcriber if the game is found
         if (SuccessContinueButton.Visible)
             UserClickedContinueButton();
-        
-        GD.Print("what?");
     }
 
     private void BindEvents()
@@ -50,7 +47,6 @@ public partial class Initializer : Control
 
     private void PathNotFound()
     {
-        GD.Print("Path not found");
         GameFolderPicker.Visible = false;
         PickDirectoryButton.Visible = true;
         SuccessContinueButton.Visible = false;
@@ -59,7 +55,6 @@ public partial class Initializer : Control
 
     private void PathFound()
     {
-        GD.Print("Path found");
         PickDirectoryButton.Visible = false;
         SuccessContinueButton.Visible = true;
         NotFoundStatusText.Text = FOUND;

@@ -5,6 +5,7 @@ namespace Void.LC.Tools.Transcriber.Scripts.JSON;
 
 public class JSONItem
 {
+    public string BaseId { get; init; } = "";
     public required string Id { get; init; }
     public required byte[] Leading { get; init; }
     public required byte[] RawData { get; init; }

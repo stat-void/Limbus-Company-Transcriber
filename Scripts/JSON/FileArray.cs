@@ -30,6 +30,7 @@ public class FileArray
             Suffix = ConvertNewLines(Suffix, newBreak),
             Items = [.. Items.Select(i => new JSONItem
             {
+                BaseId = i.BaseId,
                 Id = i.Id,
                 Leading = ConvertNewLines(i.Leading, newBreak),
                 RawData = ConvertNewLines(i.RawData, newBreak),
@@ -74,18 +75,21 @@ public class FileArray
         var bom = bytes.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]) ? 3 : 0;
         var json = bytes.AsMemory(bom);
 
-        List<string> ids = [];
+        List<string> baseIds, ids = [];
         using (var doc = JsonDocument.Parse(json))
         {
             if (!doc.RootElement.TryGetProperty(ARRAY_ID, out var list) || list.ValueKind != JsonValueKind.Array)
                 return new FileArray { Prefix = bytes, Suffix = [], Items = [], HasArray = false};
-            
-            var missing = 0;
-            ids = [.. list.EnumerateArray().Select(i => GetId(i) ?? $"(no id #{missing++})")];
-            //ids = [.. list.EnumerateArray().Select(GetId)];
+
+            baseIds = [.. list.EnumerateArray().Select(i => GetId(i) ?? "(no id)")];
+            var existingIds = new Dictionary<string, int>();
+            ids = [.. baseIds.Select(id =>
+            {
+                int n = existingIds[id] = existingIds.GetValueOrDefault(id, -1) + 1;
+                return n == 0 ? id : $"{id} (#{n})";
+            })];
         }
-            
-        GD.Print($"Umm - {string.Join(", ", ids)}");
+        
         var reader = new Utf8JsonReader(json.Span);
         if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
             throw new FormatException("Incorrect JSON contents - The overall property is not an object, or not UTF-8 compliant");
@@ -122,6 +126,7 @@ public class FileArray
             
             var item = new JSONItem()
             {
+                BaseId = baseIds[i],
                 Id = ids[i],
                 Leading = bytes[leadingStart..start],
                 RawData = bytes[start..end],

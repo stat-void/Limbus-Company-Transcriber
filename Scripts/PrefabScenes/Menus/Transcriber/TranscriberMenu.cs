@@ -68,25 +68,6 @@ public partial class TranscriberMenu : Menu
 
         List<string> localGameFiles = [.. Directory.GetFiles(localPath, "*.json", SearchOption.AllDirectories).Select(file => Path.GetRelativePath(localPath, file))];
         List<string> allGameFiles = [.. Directory.GetFiles(gamePath, "*.json", SearchOption.AllDirectories).Select(file => Path.GetRelativePath(gamePath, file))];
-        
-        //TODO: This document has an issue with having multiple properties that have a duplicate id value.
-        //TODO: I will need to rethink how to approach it in this case
-        // Also Note that these are EN files, not JP or KR
-        List<string> filesToRemove =
-        [
-            "StoryTheaterPersonality",
-            "StoryData"
-            //Path.Combine("StoryData", "EN_3D102A.json"),
-            //Path.Combine("StoryData", "EN_3D301B.json"),
-            //Path.Combine("StoryData", "EN_P10916.json"),
-            //Path.Combine("StoryData", "EN_S001A.json"),
-        ];
-
-        foreach (var file in filesToRemove)
-        {
-            localGameFiles.RemoveAll(gf => gf.Contains(file));
-            allGameFiles.RemoveAll(gf => gf.Contains(file));
-        }
 
         var localHash = localGameFiles.ToHashSet();
         var gameHash = allGameFiles.ToHashSet();
@@ -183,7 +164,6 @@ public partial class TranscriberMenu : Menu
     {
         var localFile = File.ReadAllBytes(Path.Combine(localPath, filePath));
         var gameFile = File.ReadAllBytes(Path.Combine(gamePath, filePath));
-        GD.Print($"STARTING TO PARSE {gamePath} and file {filePath}");
         var source = FileArray.Parse(gameFile);
         var target = FileArray.Parse(localFile);
 
