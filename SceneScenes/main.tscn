@@ -217,6 +217,11 @@ size_flags_horizontal = 0
 theme_override_font_sizes/font_size = 20
 text = " Scan and Compare "
 
+[node name="ScanProgress" type="ProgressBar" parent="MenuManager/TranscriberMenu/ScannerPanel/Margin/LanguagePicker" unique_id=1739559989]
+visible = false
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+
 [node name="Spacer" type="Panel" parent="MenuManager/TranscriberMenu/ScannerPanel/Margin/LanguagePicker" unique_id=336631093]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
@@ -360,6 +365,11 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Write to Custom Language"
 
+[node name="cWriteProg" type="ProgressBar" parent="MenuManager/TranscriberMenu/ResultsSubPanels/PickerPanel/Margin/DataProcessing" unique_id=1799602821]
+visible = false
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+
 [node name="Spacer2" type="Panel" parent="MenuManager/TranscriberMenu/ResultsSubPanels/PickerPanel/Margin/DataProcessing" unique_id=462103710]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
@@ -379,6 +389,11 @@ fit_content = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Store All to Local Memory"
+
+[node name="StoreProg" type="ProgressBar" parent="MenuManager/TranscriberMenu/ResultsSubPanels/PickerPanel/Margin/DataProcessing" unique_id=684346644]
+visible = false
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
 
 [node name="FileChangesContainer" type="TabContainer" parent="MenuManager/TranscriberMenu/ResultsSubPanels" unique_id=543170111]
 layout_mode = 1
