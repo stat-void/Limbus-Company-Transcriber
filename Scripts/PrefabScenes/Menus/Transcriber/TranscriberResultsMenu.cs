@@ -141,6 +141,7 @@ public partial class TranscriberResultsMenu : Control
 
     private void UserClickedCLangButton()
     {
+        DisableButtons();
         var settings = GlobalSettings.GetGlobalSettings();
         var cLang = settings.CustomLanguageName;
 
@@ -398,6 +399,11 @@ public partial class TranscriberResultsMenu : Control
         var isStoryOrAnythingElse = WStoryMisc.ButtonPressed && !allowPassive && !allowSkill && !allowKeyBuf && !allowEgoGift && !allowEvent;
 
         return isPassive || isSkill || isKeyOrBuf || isEGOGift || isEvent || isStoryOrAnythingElse;
+    }
+
+    private void DisableButtons()
+    {
+        Button
     }
 
     private static RichTextLabel MakeNewRichTextLabel(string text)

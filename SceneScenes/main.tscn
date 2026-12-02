@@ -45,6 +45,7 @@ theme = ExtResource("1_n7jvt")
 script = ExtResource("2_4cf7r")
 
 [node name="Initializer" type="Control" parent="." unique_id=1602982389 node_paths=PackedStringArray("NotFoundStatusText", "PickDirectoryButton", "SuccessContinueButton", "GameFolderPicker", "Menu")]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
