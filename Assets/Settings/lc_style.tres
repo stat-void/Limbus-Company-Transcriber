@@ -11,6 +11,11 @@ Color(1, 1, 1, 1): Color(0.92941177, 0.8039216, 0.6431373, 1),
 Color(0.101960786, 0.101960786, 0.101960786, 1): Color(0.13333334, 0.07058824, 0.05490196, 1)
 }
 
+[sub_resource type="DPITexture" id="DPITexture_y6ex7"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect width=\"14\" height=\"14\" x=\"1\" y=\"1\" fill=\"#fff\" fill-opacity=\".37\" rx=\"2.333\"/><path fill=\"#1a1a1a\" fill-opacity=\".5\" d=\"m11.5 3.75-5.6 5.6-1.7-1.7-1.5 1.5 3.2 3.2 7.1-7.1z\"/></svg>
+"
+base_scale = 1.25
+
 [sub_resource type="DPITexture" id="DPITexture_tuche"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect width=\"14\" height=\"14\" x=\"1\" y=\"1\" fill=\"#1a1a1a\" fill-opacity=\".5\" rx=\"2.333\"/></svg>
 "
@@ -100,6 +105,7 @@ CheckBox/colors/font_color = Color(0.92941177, 0.8039216, 0.6431373, 1)
 CheckBox/font_sizes/font_size = 20
 CheckBox/fonts/font = ExtResource("1_xn8bj")
 CheckBox/icons/checked = SubResource("DPITexture_hkymi")
+CheckBox/icons/checked_disabled = SubResource("DPITexture_y6ex7")
 CheckBox/icons/unchecked = SubResource("DPITexture_tuche")
 CheckButton/colors/font_color = Color(0.92941177, 0.8039216, 0.6431373, 1)
 CheckButton/fonts/font = ExtResource("1_xn8bj")

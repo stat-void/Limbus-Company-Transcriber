@@ -138,7 +138,7 @@ mouse_filter = 2
 script = ExtResource("4_damgu")
 Transcriber = NodePath("TranscriberMenu")
 
-[node name="TranscriberMenu" type="Control" parent="MenuManager" unique_id=1997096431 node_paths=PackedStringArray("Results", "LocaleSelectButton", "MultithreadCheckbox", "ScanButton", "CLangTitle", "CLangNameInput", "CheckCLangButton", "CreateCLangButton")]
+[node name="TranscriberMenu" type="Control" parent="MenuManager" unique_id=1997096431 node_paths=PackedStringArray("Results", "LocaleSelectButton", "ScanButton", "ScanProgress", "CLangTitle", "CLangNameInput", "CheckCLangButton", "CreateCLangButton")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -150,8 +150,8 @@ Results = NodePath("ResultsSubPanels")
 Title = ExtResource("6_up4lq")
 Context = ExtResource("7_4ckmt")
 LocaleSelectButton = NodePath("ScannerPanel/Margin/LanguagePicker/LocSelectButton")
-MultithreadCheckbox = NodePath("ScannerPanel/Margin/LanguagePicker/MTCheckBox")
 ScanButton = NodePath("ScannerPanel/Margin/LanguagePicker/ScanButton")
+ScanProgress = NodePath("ScannerPanel/Margin/LanguagePicker/ScanProgress")
 CLangTitle = NodePath("ScannerPanel/Margin/LanguagePicker/CLangText")
 CLangNameInput = NodePath("ScannerPanel/Margin/LanguagePicker/CLang Input")
 CheckCLangButton = NodePath("ScannerPanel/Margin/LanguagePicker/HBoxContainer/CheckButton")
@@ -207,10 +207,6 @@ popup/item_1/id = 1
 popup/item_2/text = "kr"
 popup/item_2/id = 2
 
-[node name="MTCheckBox" type="CheckBox" parent="MenuManager/TranscriberMenu/ScannerPanel/Margin/LanguagePicker" unique_id=2134817526]
-layout_mode = 2
-text = "Run Multithreaded"
-
 [node name="ScanButton" type="Button" parent="MenuManager/TranscriberMenu/ScannerPanel/Margin/LanguagePicker" unique_id=634660549]
 layout_mode = 2
 size_flags_horizontal = 0
@@ -257,7 +253,7 @@ size_flags_horizontal = 0
 theme_override_font_sizes/font_size = 20
 text = " Create "
 
-[node name="ResultsSubPanels" type="Control" parent="MenuManager/TranscriberMenu" unique_id=158891755 node_paths=PackedStringArray("WPassives", "WSkills", "WKeyBuffs", "WMDEGO", "WMDEvent", "WStoryMisc", "CLangText", "LStorageTitle", "WriteToCustomLanguageButton", "StoreToLocalMemoryButton", "FileChangeTabs", "AddedFileContainer", "RemovedFileContainer", "ModifiedFileContainer")]
+[node name="ResultsSubPanels" type="Control" parent="MenuManager/TranscriberMenu" unique_id=158891755 node_paths=PackedStringArray("CLangText", "LStorageTitle", "WPassives", "WSkills", "WKeyBuffs", "WMDEGO", "WMDEvent", "WStoryMisc", "WriteToCustomLanguageButton", "StoreToLocalMemoryButton", "CLangProgress", "LMemProgress", "FileChangeTabs", "AddedFileContainer", "RemovedFileContainer", "ModifiedFileContainer")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -266,16 +262,18 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("8_4ckmt")
+CLangText = NodePath("PickerPanel/Margin/DataProcessing/CLangText")
+LStorageTitle = NodePath("PickerPanel/Margin/DataProcessing/LStorageText")
 WPassives = NodePath("PickerPanel/Margin/DataProcessing/CB1")
 WSkills = NodePath("PickerPanel/Margin/DataProcessing/CB2")
 WKeyBuffs = NodePath("PickerPanel/Margin/DataProcessing/CB3")
 WMDEGO = NodePath("PickerPanel/Margin/DataProcessing/CB4")
 WMDEvent = NodePath("PickerPanel/Margin/DataProcessing/CB5")
 WStoryMisc = NodePath("PickerPanel/Margin/DataProcessing/CB6")
-CLangText = NodePath("PickerPanel/Margin/DataProcessing/CLangText")
-LStorageTitle = NodePath("PickerPanel/Margin/DataProcessing/LStorageText")
 WriteToCustomLanguageButton = NodePath("PickerPanel/Margin/DataProcessing/cWriteButton")
 StoreToLocalMemoryButton = NodePath("PickerPanel/Margin/DataProcessing/StoreButton")
+CLangProgress = NodePath("PickerPanel/Margin/DataProcessing/cWriteProg")
+LMemProgress = NodePath("PickerPanel/Margin/DataProcessing/StoreProg")
 FileChangeTabs = NodePath("FileChangesContainer")
 AddedFileContainer = NodePath("FileChangesContainer/New Files/New Files/NFCont")
 RemovedFileContainer = NodePath("FileChangesContainer/Removed Files/Removed Files/RFCont")

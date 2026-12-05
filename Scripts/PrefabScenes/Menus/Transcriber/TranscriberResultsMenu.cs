@@ -2,7 +2,9 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using Void.LC.Tools.Transcriber.Scripts.JSON;
 using Void.LC.Tools.Transcriber.Scripts.Settings;
 
@@ -12,6 +14,9 @@ namespace Void.LC.Tools.Transcriber.Scripts.PrefabScenes.Menus.Transcriber;
 
 public partial class TranscriberResultsMenu : Control
 {
+    [Export] protected RichTextLabel CLangText;
+    [Export] protected RichTextLabel LStorageTitle;
+
     [Export] protected CheckBox WPassives;
     [Export] protected CheckBox WSkills;
     [Export] protected CheckBox WKeyBuffs;
@@ -19,10 +24,10 @@ public partial class TranscriberResultsMenu : Control
     [Export] protected CheckBox WMDEvent;
     [Export] protected CheckBox WStoryMisc;
 
-    [Export] protected RichTextLabel CLangText;
-    [Export] protected RichTextLabel LStorageTitle;
     [Export] protected Button WriteToCustomLanguageButton;
     [Export] protected Button StoreToLocalMemoryButton;
+    [Export] protected ProgressBar CLangProgress;
+    [Export] protected ProgressBar LMemProgress;
 
     [Export] protected TabContainer FileChangeTabs;
     [Export] protected VBoxContainer AddedFileContainer;
@@ -49,6 +54,11 @@ public partial class TranscriberResultsMenu : Control
         Visible = false;
         CheckGlobalSettings();
         BindEvents();
+
+        WriteToCustomLanguageButton.Visible = true;
+        StoreToLocalMemoryButton.Visible = true;
+        CLangProgress.Visible = false;
+        LMemProgress.Visible = false;
     }
 
     private void BindEvents()
@@ -61,6 +71,8 @@ public partial class TranscriberResultsMenu : Control
         WMDEGO.Pressed += UserClickedMDEgo;
         WMDEvent.Pressed += UserClickedMDEvent;
         WStoryMisc.Pressed += UserClickedStory;
+        TranscriberEvents.OnTranscriberProgressStarted += ProgressStarted;
+        TranscriberEvents.OnTranscriberProgressEnded += ProgressEnded;
 
     }
 
@@ -111,12 +123,11 @@ public partial class TranscriberResultsMenu : Control
             var label = MakeNewRichTextLabel(file);
             RemovedFileContainer.AddChild(label);
         }
-
         foreach (var fArrayChange in modifiedFiles)
         {
             var sb = new StringBuilder();
             sb.Append($"{fArrayChange.File}:\n");
-            sb.Append(string.Join("\n", fArrayChange.Changes));
+            sb.Append(string.Join("\n", fArrayChange.Changes.Select(f => f.ToString())));
             sb.Append("\n ");
             var text = sb.ToString();
             var label = MakeNewRichTextLabel(text);
@@ -139,9 +150,12 @@ public partial class TranscriberResultsMenu : Control
     // --------------------- //
     // --------------------- //
 
-    private void UserClickedCLangButton()
+    private async void UserClickedCLangButton()
     {
-        DisableButtons();
+        WriteToCustomLanguageButton.Visible = false;
+        CLangProgress.Visible = true;
+        TranscriberEvents.NotifyProgressStarted();
+
         var settings = GlobalSettings.GetGlobalSettings();
         var cLang = settings.CustomLanguageName;
 
@@ -165,71 +179,85 @@ public partial class TranscriberResultsMenu : Control
         var locale = settings.GameLocaleAsString;
         var gamePath = $"{settings.GameLocation}/{settings.DEFAULT_LANGUAGES_SUFFIX}/{locale}";
 
-        foreach (var file in _addedFiles)
-        {
-            if (!IsFileIncludedToCustomLanguage(file))
-                continue;
-            var fullCustomFilePath = GenerateFoldersAndGetCustomFilePath(cLangPath, file);
-            var sourceBytes = File.ReadAllBytes($"{gamePath}/{file}");
-            File.WriteAllBytes(fullCustomFilePath, sourceBytes);
-            GD.Print($"Custom file [{file}] added");
-        }
+        var filesDone = 0;
+        var fileCount = _addedFiles.Length + _removedFiles.Length + _modifiedFiles.Count;
 
-        foreach (var file in _removedFiles)
+        await Parallel.ForEachAsync(_addedFiles, async (file, _) =>
         {
-            if (!IsFileIncludedToCustomLanguage(file))
-                continue;
-            var fullCustomFilePath = GenerateFoldersAndGetCustomFilePath(cLangPath, file);
-            File.Delete(fullCustomFilePath);
-            GD.Print($"Custom file [{file}] deleted");
-        }
-
-        for (int i = 0; i < _modifiedFiles.Count; i++)
-        {
-            var diff = _modifiedFiles[i];
-            if (!IsFileIncludedToCustomLanguage(diff.File))
-                continue;
-            var fullCustomFilePath = GenerateFoldersAndGetCustomFilePath(cLangPath, diff.File);
-
-            // If file does not exist, write the entire file from source to this path
-            if (!FileAccess.FileExists(fullCustomFilePath))
+            if (IsFileIncludedToCustomLanguage(file))
             {
-                var sourceBytes = File.ReadAllBytes($"{gamePath}/{diff.File}");
+                var fullCustomFilePath = GenerateFoldersAndGetCustomFilePath(cLangPath, file);
+                var sourceBytes = File.ReadAllBytes($"{gamePath}/{file}");
                 File.WriteAllBytes(fullCustomFilePath, sourceBytes);
-                GD.Print($"Custom file [{diff.File}] added through modification");
+            }
+            
+            filesDone++;
+            Callable.From(() => { CLangProgress.Value = (double) filesDone / fileCount * 100; }).CallDeferred();
+        });
+
+        await Parallel.ForEachAsync(_removedFiles, async (file, _) =>
+        {
+            if (IsFileIncludedToCustomLanguage(file))
+            {
+                var fullCustomFilePath = GenerateFoldersAndGetCustomFilePath(cLangPath, file);
+                File.Delete(fullCustomFilePath);
+            }
+            
+            filesDone++;
+            Callable.From(() => { CLangProgress.Value = (double) filesDone / fileCount * 100; }).CallDeferred();
+        });
+
+        await Parallel.ForEachAsync(_modifiedFiles, async (diff, _) =>
+        {
+            if (IsFileIncludedToCustomLanguage(diff.File))
+            {
+                var fullCustomFilePath = GenerateFoldersAndGetCustomFilePath(cLangPath, diff.File);
+
+                // If file does not exist, write the entire file from source to this path
+                if (!FileAccess.FileExists(fullCustomFilePath))
+                {
+                    var sourceBytes = File.ReadAllBytes($"{gamePath}/{diff.File}");
+                    File.WriteAllBytes(fullCustomFilePath, sourceBytes);
+                }
+
+                // If it does exist, then parse it with the json read system and modify it based on the changes
+                else
+                {
+                    var cFileBytes = File.ReadAllBytes(fullCustomFilePath);
+                    var cFileParsed = FileArray.Parse(cFileBytes);
+                    var cModResult = JSONArrayDiff.Apply(cFileParsed, diff);
+                    File.WriteAllBytes(fullCustomFilePath, cModResult);
+                }
             }
 
-            // If it does exist, then parse it with the json read system and modify it based on the changes
-            else
-            {
-                var cFileBytes = File.ReadAllBytes(fullCustomFilePath);
-                var cFileParsed = FileArray.Parse(cFileBytes);
-                var cModResult = JSONArrayDiff.Apply(cFileParsed, diff);
-                File.WriteAllBytes(fullCustomFilePath, cModResult);
-                GD.Print($"Custom file [{diff.File}] modified");
-            }
-        }
+            filesDone++;
+            Callable.From(() => { CLangProgress.Value = (double) filesDone / fileCount * 100; }).CallDeferred();
+        });
+
+        WriteToCustomLanguageButton.Visible = true;
+        CLangProgress.Visible = false;
+        TranscriberEvents.NotifyProgressEnded();
 
         GD.Print("Custom language write should be done?");
         //TODO: Update text somewhere
     }
 
-    private void UserClickedLMemButton()
+    private async void UserClickedLMemButton()
     {
+        StoreToLocalMemoryButton.Visible = false;
+        LMemProgress.Visible = true;
+        TranscriberEvents.NotifyProgressStarted();
+
         var isExported = !OS.HasFeature("editor");
         var settings = GlobalSettings.GetGlobalSettings();
         var locale = settings.GameLocaleAsString;
         var gamePath = $"{settings.GameLocation}/{settings.DEFAULT_LANGUAGES_SUFFIX}/{locale}";
         var targetStoragePath = settings.GetStoragePath(isExported);
-        var log = new StringBuilder();
 
-        var logRemovedExtraLineBreak = _addedFiles.Length > 0 ? "\n" : "";
-        var logModifiedExtraLineBreak = _addedFiles.Length > 0 || _removedFiles.Length > 0 ? "\n" : "";
-
-        if (_addedFiles.Length > 0)
-            log.AppendLine($"Added [{_addedFiles.Length}] files:");
-
-        foreach (var file in _addedFiles)
+        var filesDone = 0;
+        var fileCount = _addedFiles.Length + _removedFiles.Length + _modifiedFiles.Count;
+        
+        await Parallel.ForEachAsync(_addedFiles, async (file, _) =>
         {
             // Depending on export mode, read the lines one by one, replacing their line breaks
             var sourcePath = Path.Combine(gamePath, file);
@@ -239,27 +267,24 @@ public partial class TranscriberResultsMenu : Control
 
             var fullLocalPath = GenerateFoldersForLocalFilePath(targetStoragePath, file);
             File.WriteAllText(fullLocalPath, sourceText);
-            log.AppendLine($"* {file}");
-        }
 
-        if (_removedFiles.Length > 0)
-            log.AppendLine($"{logRemovedExtraLineBreak}Removed [{_removedFiles.Length}] files:");
+            filesDone += 1;
+            Callable.From(() => { LMemProgress.Value = (double) filesDone / fileCount * 100; }).CallDeferred();
+        });
 
-        foreach (var file in _removedFiles)
+        await Parallel.ForEachAsync(_removedFiles, async (file, _) =>
         {
             var fullLocalPath = GenerateFoldersForLocalFilePath(targetStoragePath, file);
             File.Delete(fullLocalPath);
-            log.AppendLine($"* {file}");
-        }
 
-        if (_modifiedFiles.Count > 0)
-            log.AppendLine($"{logModifiedExtraLineBreak}Modified [{_modifiedFiles.Count}] files:");
-        
-        for (int i = 0; i < _modifiedFiles.Count; i++)
+            filesDone += 1;
+            Callable.From(() => { LMemProgress.Value = (double) filesDone / fileCount * 100; }).CallDeferred();
+        });
+
+        await Parallel.ForEachAsync(_modifiedFiles, async (diff, _) => 
         {
-            var diff = _modifiedFiles[i];
             var fullLocalPath = GenerateFoldersForLocalFilePath(targetStoragePath, diff.File);
-            
+
             // If file does not exist, write the entire file from source to this path
             // This probably shouldn't ever happen
             if (!FileAccess.FileExists(fullLocalPath))
@@ -281,11 +306,33 @@ public partial class TranscriberResultsMenu : Control
                 File.WriteAllBytes(fullLocalPath, tModResult);
             }
 
-            var sb = new StringBuilder();
-            sb.Append($"{diff.File}:\n");
-            sb.Append(string.Join("\n", diff.Changes));
-            sb.Append("\n ");
-            log.AppendLine(sb.ToString());
+            filesDone += 1;
+            Callable.From(() => { LMemProgress.Value = (double) filesDone / fileCount * 100; }).CallDeferred();
+        });
+
+        // Build log file
+        var log = new StringBuilder();
+        if (_addedFiles.Length > 0)
+        {
+            log.AppendLine($"Added [{_addedFiles.Length}] files:");
+            foreach (var file in _addedFiles)
+                log.AppendLine($"* {file}");
+        }
+
+        if (_removedFiles.Length > 0)
+        {
+            var logRemovedExtraLineBreak = _addedFiles.Length > 0 ? "\n" : "";
+            log.AppendLine($"{logRemovedExtraLineBreak}Removed [{_removedFiles.Length}] files:");
+            foreach (var file in _removedFiles)
+                log.AppendLine($"* {file}");
+        }
+
+        if (_modifiedFiles.Count > 0)
+        {
+            var logModifiedExtraLineBreak = _addedFiles.Length > 0 || _removedFiles.Length > 0 ? "\n" : "";
+            log.AppendLine($"{logModifiedExtraLineBreak}Modified [{_modifiedFiles.Count}] files:");
+            foreach (var diff in _modifiedFiles)
+                log.AppendLine($"* {diff.File}:\n{string.Join("\n", diff.Changes)}");
         }
 
         if (log.Length > 0)
@@ -294,6 +341,10 @@ public partial class TranscriberResultsMenu : Control
             var logPath = Path.Combine(settings.GetLogsPath(isExported), logFileName);
             File.WriteAllText(logPath, log.ToString());
         }
+
+        StoreToLocalMemoryButton.Visible = true;
+        LMemProgress.Visible = false;
+        TranscriberEvents.NotifyProgressEnded();
 
         GD.Print("Local storage should have finished successfully?");
         //TODO: You should probably clear the results and give a paste somewhere that it's ready
@@ -401,9 +452,22 @@ public partial class TranscriberResultsMenu : Control
         return isPassive || isSkill || isKeyOrBuf || isEGOGift || isEvent || isStoryOrAnythingElse;
     }
 
-    private void DisableButtons()
+    private void ProgressStarted()
+        => SetButtonsDisabled(true);
+
+    private void ProgressEnded()
+        => SetButtonsDisabled(false);
+
+    private void SetButtonsDisabled(bool disabled)
     {
-        Button
+        WPassives.Disabled = disabled;
+        WSkills.Disabled = disabled;
+        WKeyBuffs.Disabled = disabled;
+        WMDEGO.Disabled = disabled;
+        WMDEvent.Disabled = disabled;
+        WStoryMisc.Disabled = disabled;
+        WriteToCustomLanguageButton.Disabled = disabled;
+        StoreToLocalMemoryButton.Disabled = disabled;
     }
 
     private static RichTextLabel MakeNewRichTextLabel(string text)

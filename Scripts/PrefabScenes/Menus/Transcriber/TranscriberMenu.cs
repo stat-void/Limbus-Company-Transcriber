@@ -2,7 +2,6 @@ using Godot;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Void.LC.Tools.Transcriber.Scripts.JSON;
 using Void.LC.Tools.Transcriber.Scripts.Settings;
@@ -25,9 +24,8 @@ public partial class TranscriberMenu : Menu
     [Export] protected FontFile Context;
 
     [Export] protected OptionButton LocaleSelectButton;
-    //TODO: Add the progress bar here
-    [Export] protected CheckBox MultithreadCheckbox;
     [Export] protected Button ScanButton;
+    [Export] protected ProgressBar ScanProgress;
 
     [Export] protected RichTextLabel CLangTitle;
     [Export] protected LineEdit CLangNameInput;
@@ -38,6 +36,9 @@ public partial class TranscriberMenu : Menu
     {
         CheckGlobalSettings();
         BindEvents();
+
+        ScanButton.Visible = true;
+        ScanProgress.Visible = false;
     }
 
     private void BindEvents()
@@ -46,7 +47,6 @@ public partial class TranscriberMenu : Menu
         CheckCLangButton.Pressed += UserClickedCheckButton;
         CreateCLangButton.Pressed += UserClickedCreateButton;
         LocaleSelectButton.ItemSelected += UserChangedGameLocale;
-        MultithreadCheckbox.Pressed += UserClickedMultithreaded;
         TranscriberEvents.OnTranscriberProgressStarted += ProgressStarted;
         TranscriberEvents.OnTranscriberProgressEnded += ProgressEnded;
     }
@@ -55,7 +55,6 @@ public partial class TranscriberMenu : Menu
     {
         var settings = GlobalSettings.GetGlobalSettings();
         LocaleSelectButton.Selected = settings.GameLocale;
-        MultithreadCheckbox.ButtonPressed = settings.Multithreaded;
         CLangNameInput.Text = settings.CustomLanguageName;
     }
 
@@ -65,13 +64,12 @@ public partial class TranscriberMenu : Menu
         GlobalSettings.SetGameLocale((int)index);
     }
 
-    private void UserClickedMultithreaded()
-    {
-        GlobalSettings.SetMultithreaded(MultithreadCheckbox.ButtonPressed);
-    }
-
     private async void UserClickedScanButton()
     {
+        ScanButton.Visible = false;
+        ScanProgress.Visible = true;
+        TranscriberEvents.NotifyProgressStarted();
+
         var isExported = !OS.HasFeature("editor");
         var settings = GlobalSettings.GetGlobalSettings();
 
@@ -86,40 +84,36 @@ public partial class TranscriberMenu : Menu
         var localHash = localGameFiles.ToHashSet();
         var gameHash = allGameFiles.ToHashSet();
 
-        // Tab 1 - New files that were added or removed
+        // Tab 1 - Files that were added
         var newFiles = allGameFiles.Where(f => !localHash.Contains(f)).ToArray();
+
+        // Tab 2 - Files that were removed
         var removedFiles = localGameFiles.Where(f => !gameHash.Contains(f)).ToArray();
 
-        // Tab 2 - Files that are in both lists will need to be read on both sides to determine if new fields were added,
+        // Tab 3 - Files that are in both lists will need to be read on both sides to determine if new fields were added,
         //         removed, modified, moved etc
         var existingFiles = localGameFiles.Intersect(allGameFiles).ToArray();
-
         var changedFiles = new List<FileArrayChanges>();
-        
-        if (MultithreadCheckbox.ButtonPressed)
+
+        var filesDone = newFiles.Length + removedFiles.Length;
+        var fileCount = newFiles.Length + removedFiles.Length + existingFiles.Length;
+        ScanProgress.Value = (double) filesDone / existingFiles.Length * 100;
+
+        await Parallel.ForEachAsync(existingFiles, async (filePath, _) =>
         {
-            var done = 0;
-            await Parallel.ForEachAsync(existingFiles, async (filePath, _) =>
-            {
-                var diff = CompareFiles(localPath, gamePath, filePath, isExported);
-                if (HasChanges(diff))
-                    changedFiles.Add(diff);
-                done++;
+            var diff = CompareFiles(localPath, gamePath, filePath, isExported);
+            if (HasChanges(diff))
+                changedFiles.Add(diff);
+            filesDone++;
 
-            });
+            Callable.From(() => { ScanProgress.Value = (double) filesDone / existingFiles.Length * 100; }).CallDeferred();
+        });
 
-            changedFiles = [.. changedFiles.OrderBy(o => o.File)];
-        }
-        else
-        {
-            foreach (var filePath in existingFiles)
-            {
-                var diff = CompareFiles(localPath, gamePath, filePath, isExported);
-                if (HasChanges(diff))
-                    changedFiles.Add(diff);
-            }
-        }
+        changedFiles = [.. changedFiles.OrderBy(o => o.File)];
 
+        ScanButton.Visible = true;
+        ScanProgress.Visible = false;
+        TranscriberEvents.NotifyProgressEnded();
         Results.OpenResults(newFiles, removedFiles, changedFiles);
     }
 
@@ -186,10 +180,10 @@ public partial class TranscriberMenu : Menu
     private void SetButtonsDisabled(bool disabled)
     {
         LocaleSelectButton.Disabled = disabled;
-        MultithreadCheckbox.Disabled = disabled;
         ScanButton.Disabled = disabled;
         CheckCLangButton.Disabled = disabled;
         CreateCLangButton.Disabled = disabled;
+        CLangNameInput.Editable = !disabled;
     }
 
     private static FileArrayChanges CompareFiles(string localPath, string gamePath, string filePath, bool isExported)

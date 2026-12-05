@@ -16,11 +16,13 @@ public record JSONItemChanges(ChangeType Type, string Id, string AfterId, string
 {
     public override string ToString()
     {
-        if (Details.Count == 0)
-            return "";
-        
         var sb = new StringBuilder();
-        sb.Append($"ID: [{Id}]\n* ");
+        sb.Append($"[{Type}] ID: [{Id}]");
+
+        if (Details.Count == 0)
+            return sb.ToString();
+        
+        sb.Append("\n* ");
         sb.Append(string.Join("\n* ", Details));
         return sb.ToString();
     }
