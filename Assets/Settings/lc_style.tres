@@ -21,6 +21,57 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\">
 "
 base_scale = 1.25
 
+[sub_resource type="DPITexture" id="DPITexture_e6cy1"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><circle cx=\"8\" cy=\"8\" r=\"5.5\" fill=\"#1a1a1a\" stroke=\"#fff\" stroke-opacity=\".75\" stroke-width=\"3\"/></svg>
+"
+color_map = {
+Color(0.101960786, 0.101960786, 0.101960786, 1): Color(0.1254902, 0.050980393, 0, 1),
+Color(1, 1, 1, 1): Color(0.92941177, 0.8039216, 0.6431373, 1)
+}
+
+[sub_resource type="DPITexture" id="DPITexture_15mey"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><circle cx=\"8\" cy=\"8\" r=\"7\" fill=\"#1a1a1a\" fill-opacity=\".5\"/></svg>
+"
+color_map = {
+Color(0.101960786, 0.101960786, 0.101960786, 1): Color(0.6666667, 0.5058824, 0.28235295, 0.49803922)
+}
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_17ehh"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.22745098, 0.11372549, 0, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+corner_detail = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_swd6m"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.1254902, 0.050980393, 0, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.175, 0.175, 0.175, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 5
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_rwcnd"]
+content_margin_left = 4.0
+content_margin_top = 0.0
+content_margin_right = 4.0
+content_margin_bottom = 0.0
+color = Color(0.92941177, 0.8039216, 0.6431373, 1)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bkuum"]
 bg_color = Color(0.13333334, 0.07058824, 0.05490196, 1)
 corner_radius_top_left = 8
@@ -119,6 +170,19 @@ Label/fonts/font = ExtResource("1_xn8bj")
 LineEdit/colors/caret_color = Color(0.92941177, 0.8039216, 0.6431373, 1)
 LineEdit/colors/font_color = Color(0.92941177, 0.8039216, 0.6431373, 1)
 LineEdit/fonts/font = ExtResource("1_xn8bj")
+OptionButton/colors/font_color = Color(0.92941177, 0.8039216, 0.6431373, 1)
+OptionButton/colors/font_focus_color = Color(0.92941177, 0.8039216, 0.6431373, 1)
+OptionButton/fonts/font = ExtResource("1_xn8bj")
+PopupMenu/colors/font_color = Color(0.92941177, 0.8039216, 0.6431373, 1)
+PopupMenu/colors/font_hover_color = Color(0.92941177, 0.8039216, 0.6431373, 1)
+PopupMenu/colors/font_separator_color = Color(0.92941177, 0.8039216, 0.6431373, 1)
+PopupMenu/fonts/font = ExtResource("1_xn8bj")
+PopupMenu/fonts/title_font = ExtResource("1_xn8bj")
+PopupMenu/icons/radio_checked = SubResource("DPITexture_e6cy1")
+PopupMenu/icons/radio_unchecked = SubResource("DPITexture_15mey")
+PopupMenu/styles/hover = SubResource("StyleBoxFlat_17ehh")
+PopupMenu/styles/panel = SubResource("StyleBoxFlat_swd6m")
+PopupMenu/styles/separator = SubResource("StyleBoxLine_rwcnd")
 ProgressBar/colors/font_color = Color(0.92941177, 0.8039216, 0.6431373, 1)
 ProgressBar/font_sizes/font_size = 20
 ProgressBar/fonts/font = ExtResource("1_xn8bj")

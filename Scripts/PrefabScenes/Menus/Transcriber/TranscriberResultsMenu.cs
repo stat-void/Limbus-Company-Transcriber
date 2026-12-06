@@ -15,7 +15,8 @@ namespace Void.LC.Tools.Transcriber.Scripts.PrefabScenes.Menus.Transcriber;
 public partial class TranscriberResultsMenu : Control
 {
     [Export] protected RichTextLabel CLangText;
-    [Export] protected RichTextLabel LStorageTitle;
+    [Export] protected RichTextLabel CLangResultText;
+    [Export] protected RichTextLabel LMemResultText;
 
     [Export] protected CheckBox WPassives;
     [Export] protected CheckBox WSkills;
@@ -43,6 +44,8 @@ public partial class TranscriberResultsMenu : Control
 
     private const string CLANG_DEFAULT_TEXT = "Each setting is both Players and Enemies\nWill write over any existing text!";
     private const string CLANG_ERROR_TEXT = "Check or create\n a valid custom language first!";
+    private const string CLANG_RESULT_TEXT = "Custom Language Write Finished";
+    private const string LMEM_RESULT_TEXT = " Local Memory Write Finished";
 
     private const string TAB_NEW_FILES = "New Files";
     private const string TAB_REMOVED_FILES = "Removed Files";
@@ -98,6 +101,9 @@ public partial class TranscriberResultsMenu : Control
     public void OpenResults(string[] addedFiles, string[] removedFiles, List<FileArrayChanges> modifiedFiles)
     {
         Visible = true;
+        CLangResultText.Text = " ";
+        LMemResultText.Text = " ";
+
         _addedFiles = addedFiles ?? [];
         _removedFiles = removedFiles ?? [];
         _modifiedFiles = modifiedFiles ?? [];
@@ -152,6 +158,8 @@ public partial class TranscriberResultsMenu : Control
 
     private async void UserClickedCLangButton()
     {
+        CLangResultText.Text = " ";
+        LMemResultText.Text = " ";
         WriteToCustomLanguageButton.Visible = false;
         CLangProgress.Visible = true;
         TranscriberEvents.NotifyProgressStarted();
@@ -238,12 +246,13 @@ public partial class TranscriberResultsMenu : Control
         CLangProgress.Visible = false;
         TranscriberEvents.NotifyProgressEnded();
 
-        GD.Print("Custom language write should be done?");
-        //TODO: Update text somewhere
+        CLangResultText.Text = CLANG_RESULT_TEXT;
     }
 
     private async void UserClickedLMemButton()
     {
+        CLangResultText.Text = " ";
+        LMemResultText.Text = " ";
         StoreToLocalMemoryButton.Visible = false;
         LMemProgress.Visible = true;
         TranscriberEvents.NotifyProgressStarted();
@@ -252,7 +261,7 @@ public partial class TranscriberResultsMenu : Control
         var settings = GlobalSettings.GetGlobalSettings();
         var locale = settings.GameLocaleAsString;
         var gamePath = $"{settings.GameLocation}/{settings.DEFAULT_LANGUAGES_SUFFIX}/{locale}";
-        var targetStoragePath = settings.GetStoragePath(isExported);
+        var targetMemoryPath = settings.GetStoragePath(isExported);
 
         var filesDone = 0;
         var fileCount = _addedFiles.Length + _removedFiles.Length + _modifiedFiles.Count;
@@ -265,7 +274,7 @@ public partial class TranscriberResultsMenu : Control
             if (!isExported)
                 sourceText = sourceText.Replace("\r\n", "\n").Replace("\r", "\n");
 
-            var fullLocalPath = GenerateFoldersForLocalFilePath(targetStoragePath, file);
+            var fullLocalPath = GenerateFoldersForLocalFilePath(targetMemoryPath, file);
             File.WriteAllText(fullLocalPath, sourceText);
 
             filesDone += 1;
@@ -274,7 +283,7 @@ public partial class TranscriberResultsMenu : Control
 
         await Parallel.ForEachAsync(_removedFiles, async (file, _) =>
         {
-            var fullLocalPath = GenerateFoldersForLocalFilePath(targetStoragePath, file);
+            var fullLocalPath = GenerateFoldersForLocalFilePath(targetMemoryPath, file);
             File.Delete(fullLocalPath);
 
             filesDone += 1;
@@ -283,7 +292,7 @@ public partial class TranscriberResultsMenu : Control
 
         await Parallel.ForEachAsync(_modifiedFiles, async (diff, _) => 
         {
-            var fullLocalPath = GenerateFoldersForLocalFilePath(targetStoragePath, diff.File);
+            var fullLocalPath = GenerateFoldersForLocalFilePath(targetMemoryPath, diff.File);
 
             // If file does not exist, write the entire file from source to this path
             // This probably shouldn't ever happen
@@ -346,8 +355,7 @@ public partial class TranscriberResultsMenu : Control
         LMemProgress.Visible = false;
         TranscriberEvents.NotifyProgressEnded();
 
-        GD.Print("Local storage should have finished successfully?");
-        //TODO: You should probably clear the results and give a paste somewhere that it's ready
+        LMemResultText.Text = LMEM_RESULT_TEXT;
     }
 
     private void UserClickedPassive()
@@ -494,17 +502,17 @@ public partial class TranscriberResultsMenu : Control
         return Path.Combine(cLangPath, Path.Combine(split));
     }
 
-    private static string GenerateFoldersForLocalFilePath(string targetStoragePath, string localFilePath)
+    private static string GenerateFoldersForLocalFilePath(string targetMemoryPath, string localFilePath)
     {
         // Create folders if needed
         string[] split = localFilePath.Split(['/', '\\']);
         for (int i = 0; i < split.Length-1; i++)
         {
-            var folder = Path.Combine(targetStoragePath, Path.Combine(split[0..(i + 1)]));
+            var folder = Path.Combine(targetMemoryPath, Path.Combine(split[0..(i + 1)]));
             DirAccess.MakeDirAbsolute(folder);
         }
 
-        return Path.Combine(targetStoragePath, localFilePath);
+        return Path.Combine(targetMemoryPath, localFilePath);
     }
 
 }
