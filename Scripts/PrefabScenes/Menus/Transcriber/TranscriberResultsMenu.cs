@@ -312,7 +312,12 @@ public partial class TranscriberResultsMenu : Control
                 var tFileBytes = File.ReadAllBytes(fullLocalPath);
                 var tFileParsed = FileArray.Parse(tFileBytes);
                 var tModResult = JSONArrayDiff.Apply(tFileParsed, diff, "\n");
+
+                JSONArrayDiff.Report("after apply", Path.Combine(gamePath, diff.File), tModResult);
+
                 File.WriteAllBytes(fullLocalPath, tModResult);
+
+                JSONArrayDiff.Report("after write", Path.Combine(gamePath, diff.File), File.ReadAllBytes(fullLocalPath));
             }
 
             filesDone += 1;

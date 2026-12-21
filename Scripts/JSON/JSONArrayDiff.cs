@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using Godot;
 
 namespace Void.LC.Tools.Transcriber.Scripts.JSON;
 
@@ -11,11 +13,10 @@ public static class JSONArrayDiff
     public static FileArrayChanges Compare(string file, FileArray source, FileArray target)
     {
         var changes = new List<JSONItemChanges>();
-        var targetById = target.Items.ToDictionary(t => t.Id);
-        var sourceIds = source.Items.Select(i => i.Id).ToHashSet();
         var sourceItems = AlignDuplicates(source.Items, target.Items);
-
-        var ordered = StableIds(source.Items, target.Items);
+        var sourceIds = sourceItems.Select(static i => i.Id).ToHashSet();
+        var targetById = target.Items.ToDictionary(static t => t.Id);
+        var ordered = StableIds(sourceItems, target.Items);
 
         foreach (var t in target.Items)
         {
@@ -71,7 +72,7 @@ public static class JSONArrayDiff
                     items[id] = ToJSONItem(c, newLine);
                     break;
                 case ChangeType.Added or ChangeType.Moved:
-                    int idx = c.AfterId == null ? 0 : items.FindIndex(i => i.Id == c.Id) + 1;
+                    int idx = c.AfterId == null ? 0 : items.FindIndex(i => i.Id == c.AfterId) + 1;
                     items.Insert(idx, ToJSONItem(c, newLine));
                     break;
             }
@@ -281,5 +282,28 @@ public static class JSONArrayDiff
 
     private static string Escape(string name)
         => name.Replace("~", "~0").Replace("/", "~1");
+
+
+    public static void Report(string label, string sourcePath, byte[] otherBytes)
+    {
+        var sourceIds = IdsInOrder(sourcePath);
+        var otherIds = IdsInOrder(otherBytes);
+
+        if (sourceIds.SequenceEqual(otherIds))
+        {
+            GD.Print("Same order for items");
+            return;
+        }
+
+        GD.Print($"[{label}] DIFFERENT order");
+        GD.Print($"  source ({sourcePath}): {string.Join(", ", sourceIds)}");
+        GD.Print($"  others ({otherIds}): {string.Join(", ", otherIds)}");
+    }
+
+    private static List<string> IdsInOrder(string path)
+        => FileArray.Parse(File.ReadAllBytes(path)).Items.Select(i => i.Id).ToList();
+
+    private static List<string> IdsInOrder(byte[] bytes)
+        => FileArray.Parse(bytes).Items.Select(i => i.Id).ToList();
             
 }
