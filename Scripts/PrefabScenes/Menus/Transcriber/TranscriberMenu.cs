@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -94,7 +95,7 @@ public partial class TranscriberMenu : Menu
         // Tab 3 - Files that are in both lists will need to be read on both sides to determine if new fields were added,
         //         removed, modified, moved etc
         var existingFiles = localGameFiles.Intersect(allGameFiles).ToArray();
-        var changedFiles = new List<FileArrayChanges>();
+        var changedFilesBag = new ConcurrentBag<FileArrayChanges>();
 
         var filesDone = newFiles.Length + removedFiles.Length;
         var fileCount = newFiles.Length + removedFiles.Length + existingFiles.Length;
@@ -104,13 +105,13 @@ public partial class TranscriberMenu : Menu
         {
             var diff = CompareFiles(localPath, gamePath, filePath, isExported);
             if (HasChanges(diff))
-                changedFiles.Add(diff);
+                changedFilesBag.Add(diff);
             filesDone++;
 
             Callable.From(() => { ScanProgress.Value = (double) filesDone / existingFiles.Length * 100; }).CallDeferred();
         });
 
-        changedFiles = [.. changedFiles.OrderBy(o => o.File)];
+        var changedFiles = changedFilesBag.OrderBy(o => o.File).ToList();
 
         ScanButton.Visible = true;
         ScanProgress.Visible = false;
@@ -194,15 +195,14 @@ public partial class TranscriberMenu : Menu
         var source = FileArray.Parse(gameFile);
         var target = FileArray.Parse(localFile);
 
-        // If run in a Godot editor, the files stored in Godot folders are auto converted to Unix line breaks.
-        // Because the game uses Windows line breaks even on the Linux version, convert the target line breaks to it.
-        if (!isExported)
-            target = target.ConvertLineBreak("\r\n");
+        // Limbus Company was updated to Unix line breaks at some point.
+        source = source.ConvertLineBreak("\n");
+        target = target.ConvertLineBreak("\n");
 
         var diff = JSONArrayDiff.Compare(filePath, source, target);
         return diff;
     }
 
     private static bool HasChanges(FileArrayChanges compResult)
-        => compResult.Changes.Any(dc => dc.Details.Count > 0);
+        => !compResult.IsEmpty;
 }
