@@ -233,7 +233,9 @@ public partial class TranscriberResultsMenu : Control
                 {
                     var cFileBytes = File.ReadAllBytes(fullCustomFilePath);
                     var cFileParsed = FileArray.Parse(cFileBytes);
-                    var cModResult = JSONArrayDiff.Apply(cFileParsed, diff);
+                    var gameBytes = File.ReadAllBytes($"{gamePath}/{diff.File}");
+                    var gameParsed = FileArray.Parse(gameBytes);
+                    var cModResult = JSONArrayDiff.ApplyToCustomFile(cFileParsed, diff, gameParsed);
                     File.WriteAllBytes(fullCustomFilePath, cModResult);
                 }
             }
@@ -312,12 +314,7 @@ public partial class TranscriberResultsMenu : Control
                 var tFileBytes = File.ReadAllBytes(fullLocalPath);
                 var tFileParsed = FileArray.Parse(tFileBytes);
                 var tModResult = JSONArrayDiff.Apply(tFileParsed, diff, "\n");
-
-                JSONArrayDiff.Report("after apply", Path.Combine(gamePath, diff.File), tModResult);
-
                 File.WriteAllBytes(fullLocalPath, tModResult);
-
-                JSONArrayDiff.Report("after write", Path.Combine(gamePath, diff.File), File.ReadAllBytes(fullLocalPath));
             }
 
             filesDone += 1;

@@ -104,6 +104,51 @@ public static class JSONArrayDiff
         return new FileArray { Prefix = pref, Suffix = suff, Items = items }.ToBytes();
     }
 
+    /// <summary>
+    /// Apply a diff, then recheck the custom language file against the source file to detect if there are any missing IDs to add them as well.
+    /// </summary>
+    public static byte[] ApplyToCustomFile(FileArray target, FileArrayChanges diff, FileArray source, string newLine = null)
+    {
+        var result = Apply(target, diff, newLine);
+        var resultParsed = FileArray.Parse(result);
+        var resultBaseIds = resultParsed.Items.Select(i => i.BaseId).ToHashSet();
+        var missingItems = source.Items.Where(i => !resultBaseIds.Contains(i.BaseId)).ToList();
+
+        if (missingItems.Count == 0)
+            return result;
+
+        // From this point, a second passthrough has to be made to make sure all missing data is also added
+        var items = resultParsed.Items.ToList();
+
+        foreach (var missingItem in missingItems)
+        {
+            var sourceIndex = source.Items.FindIndex(i => i.BaseId == missingItem.BaseId);
+            string afterId = null;
+            for (int i = sourceIndex - 1; i >= 0; i--)
+            {
+                var sourceId = source.Items[i].Id;
+                if (items.Any(item => item.Id == sourceId))
+                {
+                    afterId = sourceId;
+                    break;
+                }
+            }
+
+            int idx = afterId == null ? 0 : items.FindIndex(i => i.Id == afterId) + 1;
+            if (idx < 0)
+                idx = items.Count;
+            items.Insert(idx, missingItem);
+        }
+
+        return new FileArray
+        {
+            Prefix = resultParsed.Prefix,
+            Suffix = resultParsed.Suffix,
+            Items = items,
+            HasArray = resultParsed.HasArray
+        }.ToBytes();
+    }
+
     private static bool SameText(JSONItem a, JSONItem b)
         => a.RawData.AsSpan().SequenceEqual(b.RawData)
         && a.Leading.AsSpan().SequenceEqual(b.Leading)
@@ -281,29 +326,5 @@ public static class JSONArrayDiff
     }
 
     private static string Escape(string name)
-        => name.Replace("~", "~0").Replace("/", "~1");
-
-
-    public static void Report(string label, string sourcePath, byte[] otherBytes)
-    {
-        var sourceIds = IdsInOrder(sourcePath);
-        var otherIds = IdsInOrder(otherBytes);
-
-        if (sourceIds.SequenceEqual(otherIds))
-        {
-            GD.Print("Same order for items");
-            return;
-        }
-
-        GD.Print($"[{label}] DIFFERENT order");
-        GD.Print($"  source ({sourcePath}): {string.Join(", ", sourceIds)}");
-        GD.Print($"  others ({otherIds}): {string.Join(", ", otherIds)}");
-    }
-
-    private static List<string> IdsInOrder(string path)
-        => FileArray.Parse(File.ReadAllBytes(path)).Items.Select(i => i.Id).ToList();
-
-    private static List<string> IdsInOrder(byte[] bytes)
-        => FileArray.Parse(bytes).Items.Select(i => i.Id).ToList();
-            
+        => name.Replace("~", "~0").Replace("/", "~1");   
 }
